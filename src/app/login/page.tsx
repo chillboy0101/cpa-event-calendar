@@ -1,8 +1,6 @@
 import Image from "next/image";
 import { redirect } from "next/navigation";
-import { LockKeyhole } from "lucide-react";
-import { signInAction } from "@/app/actions/auth";
-import { Button } from "@/components/ui/button";
+import { LoginForm } from "@/components/auth/login-form";
 import { getCurrentUser } from "@/lib/auth/session";
 
 export default async function LoginPage({
@@ -38,53 +36,7 @@ export default async function LoginPage({
             </div>
           </div>
 
-          <form action={signInAction} className="space-y-5">
-            <div>
-              <label htmlFor="email" className="mb-2 block text-sm font-medium text-slate-700">
-                Email
-              </label>
-              <input
-                id="email"
-                name="email"
-                type="email"
-                autoComplete="email"
-                className="h-11 w-full rounded-md border border-border bg-white px-3 text-sm outline-none transition focus:border-gra-blue focus:ring-2 focus:ring-blue-100"
-                required
-              />
-            </div>
-            <div>
-              <label htmlFor="password" className="mb-2 block text-sm font-medium text-slate-700">
-                Password
-              </label>
-              <input
-                id="password"
-                name="password"
-                type="password"
-                autoComplete="current-password"
-                className="h-11 w-full rounded-md border border-border bg-white px-3 text-sm outline-none transition focus:border-gra-blue focus:ring-2 focus:ring-blue-100"
-                required
-              />
-            </div>
-            {params.error === "invalid" ? (
-              <p className="rounded-md border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700">
-                Invalid email or password.
-              </p>
-            ) : null}
-            {params.reset === "complete" ? (
-              <p className="rounded-md border border-emerald-200 bg-emerald-50 px-3 py-2 text-sm text-emerald-700">
-                Password updated. Sign in with your new password.
-              </p>
-            ) : null}
-            {params.reset === "sent" ? (
-              <p className="rounded-md border border-emerald-200 bg-emerald-50 px-3 py-2 text-sm text-emerald-700">
-                Check your email for the secure password setup link.
-              </p>
-            ) : null}
-            <Button className="w-full">
-              <LockKeyhole size={16} aria-hidden="true" />
-              Sign in
-            </Button>
-          </form>
+          <LoginForm reset={params.reset} />
         </div>
       </section>
     </main>
