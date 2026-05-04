@@ -13,9 +13,17 @@ describe("app navigation source", () => {
   });
 
   it("hides the side and mobile navigation for staff users", () => {
-    expect(appShellSource).toContain('const showNavigation = user.role === "admin"');
+    expect(appShellSource).toContain('const showNavigation = user?.role === "admin"');
     expect(appShellSource).toContain("{showNavigation ? (");
     expect(appShellSource).toContain("showNavigation ? \"min-h-screen md:pl-16\" : \"min-h-screen\"");
     expect(appShellSource).toContain('showNavigation ? "px-4 py-4 pb-24 md:px-6 md:py-6"');
+  });
+
+  it("lets public visitors use the app shell with an admin sign-in button", () => {
+    expect(appShellSource).toContain("user: SessionUser | null");
+    expect(appShellSource).toContain('href="/login"');
+    expect(appShellSource).toContain("Sign in");
+    expect(appShellSource).toContain("{user ? (");
+    expect(appShellSource).toContain("{!user ? (");
   });
 });

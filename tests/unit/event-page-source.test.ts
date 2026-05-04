@@ -18,9 +18,9 @@ describe("event detail page source", () => {
     expect(eventPageSource).not.toContain("rounded-md bg-surface-muted px-2 py-1 font-semibold text-slate-700");
   });
 
-  it("shows the event type inside the event record details", () => {
-    expect(eventPageSource).toContain("<dt className=\"text-slate-500\">Event Type</dt>");
-    expect(eventPageSource).toContain("<dd className=\"mt-1 font-semibold text-slate-900\">{event.type}</dd>");
+  it("does not show event type in the event record details", () => {
+    expect(eventPageSource).not.toContain("<dt className=\"text-slate-500\">Event Type</dt>");
+    expect(eventPageSource).not.toContain("<dd className=\"mt-1 font-semibold text-slate-900\">{event.type}</dd>");
   });
 
   it("uses a dedicated evidence upload form instead of unclear native upload wording", () => {

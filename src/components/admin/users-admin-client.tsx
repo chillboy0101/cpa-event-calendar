@@ -10,14 +10,13 @@ import {
   updateUserAction,
 } from "@/app/actions/events";
 import { Button } from "@/components/ui/button";
-import type { SessionUser, UserRole } from "@/lib/types";
+import type { SessionUser } from "@/lib/types";
 import { cn } from "@/lib/utils";
 
 type ManagedUser = {
   id: string;
   name: string;
   email: string;
-  role: UserRole;
   isActive: boolean;
 };
 
@@ -35,33 +34,35 @@ export function UsersAdminClient({
   const filteredUsers = users.filter((user) => {
     if (!normalizedSearchQuery) return true;
 
-    return [user.name, user.email, roleLabel(user.role), user.isActive ? "active" : "inactive"].some((value) =>
+    return [user.name, user.email, user.isActive ? "active" : "inactive"].some((value) =>
       value.toLowerCase().includes(normalizedSearchQuery),
     );
   });
-  const accountCountLabel = normalizedSearchQuery ? `${filteredUsers.length} of ${users.length} accounts` : `${users.length} accounts`;
+  const accountCountLabel = normalizedSearchQuery
+    ? `${filteredUsers.length} of ${users.length} admin accounts`
+    : `${users.length} admin accounts`;
 
   return (
     <section className="rounded-lg border border-border bg-white shadow-sm">
       <div className="flex flex-col gap-3 border-b border-border p-4 md:flex-row md:items-center md:justify-between">
         <div>
-          <h1 className="text-lg font-semibold text-slate-950">Users</h1>
+          <h1 className="text-lg font-semibold text-slate-950">Admins</h1>
           <p className="text-sm text-slate-500">{accountCountLabel}</p>
         </div>
         <div className="flex w-full flex-col gap-2 sm:flex-row md:w-auto md:items-center">
           <div className="relative w-full sm:w-72">
             <Search className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" size={16} />
             <input
-              aria-label="Search users"
+              aria-label="Search admins"
               value={searchQuery}
               onChange={(event) => setSearchQuery(event.target.value)}
-              placeholder="Search users"
+              placeholder="Search admins"
               className="h-10 w-full rounded-md border border-border bg-white pl-9 pr-3 text-sm outline-none focus:border-gra-blue focus:ring-2 focus:ring-blue-100"
             />
           </div>
           <Button className="h-10 w-full sm:w-auto" onClick={() => setIsAddingUser(true)}>
             <Plus size={16} aria-hidden="true" />
-            Add User
+            Add Admin
           </Button>
         </div>
       </div>
@@ -70,10 +71,9 @@ export function UsersAdminClient({
         <table className="w-full table-fixed border-collapse text-left text-sm">
           <thead className="bg-slate-50 text-xs font-semibold uppercase text-slate-500">
             <tr>
-              <th className="w-[19%] border-b border-border px-3 py-3">Name</th>
-              <th className="w-[25%] border-b border-border px-3 py-3">Email</th>
-              <th className="w-[15%] border-b border-border px-3 py-3">Role</th>
-              <th className="w-[13%] border-b border-border px-3 py-3">Status</th>
+              <th className="w-[27%] border-b border-border px-3 py-3">Name</th>
+              <th className="w-[31%] border-b border-border px-3 py-3">Email</th>
+              <th className="w-[14%] border-b border-border px-3 py-3">Status</th>
               <th className="w-[28%] border-b border-border px-3 py-3 text-right">Actions</th>
             </tr>
           </thead>
@@ -112,9 +112,6 @@ export function UsersAdminClient({
                     />
                   </td>
                   <td className="px-3 py-3 align-top">
-                    <RoleField formId={updateFormId} user={user} isCurrentUser={isCurrentUser} isEditing={isEditing} />
-                  </td>
-                  <td className="px-3 py-3 align-top">
                     <UserStatus isActive={user.isActive} className="w-full" />
                   </td>
                   <td className="px-3 py-3 text-right align-top">
@@ -134,8 +131,8 @@ export function UsersAdminClient({
             })}
             {filteredUsers.length === 0 ? (
               <tr>
-                <td colSpan={5} className="px-3 py-8 text-center text-sm text-slate-500">
-                  No users found.
+                <td colSpan={4} className="px-3 py-8 text-center text-sm text-slate-500">
+                  No admins found.
                 </td>
               </tr>
             ) : null}
@@ -183,10 +180,6 @@ export function UsersAdminClient({
                       required
                     />
                   </label>
-                  <label className="block space-y-1 text-sm font-medium text-slate-700">
-                    <span>Role</span>
-                    <RoleField formId={updateFormId} user={user} isCurrentUser={isCurrentUser} isEditing={isEditing} />
-                  </label>
                   <div className="flex flex-wrap gap-2">
                     <UserActions
                       formId={updateFormId}
@@ -210,9 +203,6 @@ export function UsersAdminClient({
                     </div>
                     <UserStatus isActive={user.isActive} className="w-24 shrink-0" />
                   </div>
-                  <span className="mt-3 inline-flex rounded-md border border-slate-200 bg-slate-100 px-2 py-1 text-xs font-semibold text-slate-700">
-                    {roleLabel(user.role)}
-                  </span>
                   <div className="mt-3 flex flex-wrap gap-2">
                     <UserActions
                       formId={updateFormId}
@@ -232,7 +222,7 @@ export function UsersAdminClient({
         })}
         {filteredUsers.length === 0 ? (
           <p className="rounded-lg border border-dashed border-border px-3 py-8 text-center text-sm text-slate-500">
-            No users found.
+            No admins found.
           </p>
         ) : null}
       </div>
@@ -247,9 +237,9 @@ export function UsersAdminClient({
           >
             <div className="flex items-center justify-between border-b border-border p-4">
               <div>
-                <p className="text-xs font-semibold uppercase tracking-[0.12em] text-slate-500">New User</p>
+                <p className="text-xs font-semibold uppercase tracking-[0.12em] text-slate-500">New Admin</p>
                 <h2 id="add-user-title" className="mt-1 text-lg font-semibold text-slate-950">
-                  Add User
+                  Add Admin
                 </h2>
               </div>
               <button
@@ -270,15 +260,8 @@ export function UsersAdminClient({
                 <span>Email</span>
                 <input name="email" type="email" placeholder="Email" className="h-10 w-full rounded-md border border-border px-3 text-sm font-normal" required />
               </label>
-              <label className="space-y-1 text-sm font-medium text-slate-700">
-                <span>Role</span>
-                <select name="role" defaultValue="staff" className="h-10 w-full rounded-md border border-border bg-white px-3 text-sm font-normal">
-                  <option value="staff">Staff</option>
-                  <option value="admin">Admin</option>
-                </select>
-              </label>
               <p className="rounded-md border border-blue-100 bg-blue-50 px-3 py-2 text-sm leading-6 text-slate-700">
-                A secure temporary password will be generated and emailed to the user.
+                A secure temporary password will be generated and emailed to the admin.
               </p>
               <div className="flex justify-end gap-2 border-t border-border pt-4">
                 <Button type="button" variant="secondary" onClick={() => setIsAddingUser(false)}>
@@ -286,7 +269,7 @@ export function UsersAdminClient({
                 </Button>
                 <Button type="submit">
                   <Plus size={16} aria-hidden="true" />
-                  Create User
+                  Create Admin
                 </Button>
               </div>
             </form>
@@ -325,7 +308,7 @@ function UserActions({
         <>
           <Button form={formId} type="submit" variant="secondary" className={actionButtonClass} onClick={onSave}>
             <Save size={15} aria-hidden="true" />
-            <span className="hidden sm:inline">Save User</span>
+            <span className="hidden sm:inline">Save Admin</span>
             <span className="sm:hidden">Save</span>
           </Button>
           <Button type="button" variant="secondary" className={actionButtonClass} onClick={onCancel}>
@@ -355,47 +338,6 @@ function UserActions({
         actionButtonClass={actionButtonClass}
       />
     </div>
-  );
-}
-
-function RoleField({
-  formId,
-  user,
-  isCurrentUser,
-  isEditing,
-}: {
-  formId: string;
-  user: ManagedUser;
-  isCurrentUser: boolean;
-  isEditing: boolean;
-}) {
-  if (isCurrentUser) {
-    return (
-      <>
-        <input form={formId} type="hidden" name="role" value={user.role} />
-        <input
-          value={roleLabel(user.role)}
-          aria-label={`${user.name} role`}
-          className="h-10 w-full min-w-0 rounded-md border border-border bg-slate-50 px-3 pr-8 text-sm text-slate-500"
-          disabled
-          readOnly
-        />
-      </>
-    );
-  }
-
-  return (
-    <select
-      form={formId}
-      name="role"
-      defaultValue={user.role}
-      aria-label={`${user.name} role`}
-      className="h-10 w-full min-w-0 rounded-md border border-border bg-white px-3 pr-8 text-sm disabled:bg-slate-50 disabled:text-slate-700"
-      disabled={!isEditing}
-    >
-      <option value="staff">Staff</option>
-      <option value="admin">Admin</option>
-    </select>
   );
 }
 
@@ -470,8 +412,4 @@ function UserStatus({ isActive, className }: { isActive: boolean; className?: st
       {isActive ? "Active" : "Inactive"}
     </span>
   );
-}
-
-function roleLabel(role: UserRole): string {
-  return role === "admin" ? "Admin" : "Staff";
 }

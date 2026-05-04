@@ -11,7 +11,7 @@ const localDateTimeSchema = z
 export const createEventInputSchema = z
   .object({
     title: z.string().trim().min(3, "Event title must be at least 3 characters").max(160),
-    type: z.string().trim().min(2, "Event type is required").max(80),
+    type: z.string().trim().min(2, "Event type is required").max(80).default("Calendar Event"),
     venue: z.string().trim().min(2, "Venue is required").max(160),
     startsAt: localDateTimeSchema,
     endsAt: localDateTimeSchema,

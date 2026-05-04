@@ -12,6 +12,7 @@ import {
 } from "lucide-react";
 import { createEventAction } from "@/app/actions/events";
 import { buildMonthGrid, filterAgendaItems, getMonthTitle } from "@/lib/calendar";
+import { canPerform } from "@/lib/rbac";
 import type { CalendarEventDetail, CalendarEventSummary, EventStatus, SessionUser } from "@/lib/types";
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
@@ -73,9 +74,10 @@ type DayDialogState = {
 
 export function CalendarClient({
   events,
+  user,
 }: {
   events: CalendarEventDetail[];
-  user: SessionUser;
+  user: SessionUser | null;
 }) {
   const initial = events[0] ? new Date(events[0].startsAt) : new Date();
   const [year, setYear] = useState(initial.getUTCFullYear());
@@ -89,6 +91,7 @@ export function CalendarClient({
     now.setSeconds(0, 0);
     return now;
   });
+  const canCreateEvent = canPerform(user, "create:event");
 
   const yearOptions = useMemo(() => {
     const eventYears = events.map((event) => new Date(event.startsAt).getUTCFullYear());
@@ -140,7 +143,10 @@ export function CalendarClient({
         <div className="shrink-0 border-b border-border p-3">
           <div
             data-testid="calendar-title-row"
-            className="grid grid-cols-[minmax(0,1fr)_8.75rem] items-center gap-2 lg:flex lg:flex-nowrap"
+            className={cn(
+              "grid items-center gap-2 lg:flex lg:flex-nowrap",
+              canCreateEvent ? "grid-cols-[minmax(0,1fr)_8.75rem]" : "grid-cols-1",
+            )}
           >
             <div data-testid="calendar-date-controls" className="flex w-full min-w-0 items-center gap-1">
               <Button variant="secondary" className="h-9 w-7 shrink-0 px-0 sm:w-9" onClick={() => moveMonth(-1)} title="Previous month">
@@ -179,10 +185,12 @@ export function CalendarClient({
               </select>
             </div>
 
-            <Button className="h-10 w-full shrink-0 px-2 lg:order-4 lg:w-40" onClick={() => setShowEventForm(true)}>
-              <CalendarPlus size={16} aria-hidden="true" />
-              Add Event
-            </Button>
+            {canCreateEvent ? (
+              <Button className="h-10 w-full shrink-0 px-2 lg:order-4 lg:w-40" onClick={() => setShowEventForm(true)}>
+                <CalendarPlus size={16} aria-hidden="true" />
+                Add Event
+              </Button>
+            ) : null}
 
             <div className="relative min-w-0 lg:order-2 lg:ml-auto lg:w-72">
               <Search className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" size={16} />
@@ -310,7 +318,7 @@ export function CalendarClient({
         </div>
       </section>
 
-      {showEventForm ? (
+      {canCreateEvent && showEventForm ? (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/40 p-4">
           <section
             role="dialog"
@@ -342,10 +350,6 @@ export function CalendarClient({
               <label className="space-y-1 text-sm font-medium text-slate-700">
                 <span>Venue</span>
                 <input name="venue" placeholder="Venue" className="h-10 w-full rounded-md border border-border px-3 text-sm font-normal" required />
-              </label>
-              <label className="space-y-1 text-sm font-medium text-slate-700">
-                <span>Event Type</span>
-                <input name="type" placeholder="Event type" className="h-10 w-full rounded-md border border-border px-3 text-sm font-normal" required />
               </label>
               <input type="hidden" name="status" value="draft" />
               <label className="space-y-1 text-sm font-medium text-slate-700">

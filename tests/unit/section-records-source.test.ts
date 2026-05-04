@@ -10,7 +10,8 @@ const typesSource = readFileSync("src/lib/types.ts", "utf8");
 describe("section records source", () => {
   it("tracks record authors so only creators or admins can correct them", () => {
     expect(typesSource).toContain("authorId");
-    expect(recordsClientSource).toContain('currentUser.role === "admin" || remark.authorId === currentUser.id');
+    expect(recordsClientSource).toContain("currentUser: SessionUser | null");
+    expect(recordsClientSource).toContain('currentUser?.role === "admin" || remark.authorId === currentUser?.id');
   });
 
   it("wires edit and delete actions for event section records", () => {

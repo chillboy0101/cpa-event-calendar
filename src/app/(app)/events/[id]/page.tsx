@@ -10,7 +10,7 @@ import { DeleteEventForm } from "@/components/events/delete-event-form";
 import { EvidenceUploadForm } from "@/components/events/evidence-upload-form";
 import { SectionRecordsClient } from "@/components/events/section-records-client";
 import { Button } from "@/components/ui/button";
-import { requireCurrentUser } from "@/lib/auth/session";
+import { getCurrentUser } from "@/lib/auth/session";
 import { formatAccraDateTime } from "@/lib/calendar";
 import { getEventDetail, listActiveSections, listEventDetails } from "@/lib/data/store";
 import { canDeleteEvent } from "@/lib/event-permissions";
@@ -23,7 +23,7 @@ export default async function EventPage({
 }: {
   params: Promise<{ id: string }>;
 }) {
-  const user = await requireCurrentUser();
+  const user = await getCurrentUser();
   const { id } = await params;
   const [event, activeSections, allEvents] = await Promise.all([getEventDetail(id), listActiveSections(), listEventDetails()]);
 
@@ -31,7 +31,7 @@ export default async function EventPage({
 
   const approval = getEventApprovalState(event);
   const showWorkflowControls = canPerform(user, "confirm:event");
-  const showDeleteEvent = canDeleteEvent(user, event);
+  const showDeleteEvent = user ? canDeleteEvent(user, event) : false;
   const eventDayKey = event.startsAt.slice(0, 10);
   const sameDayEvents = allEvents.filter((item) => item.startsAt.slice(0, 10) === eventDayKey);
 
@@ -117,10 +117,6 @@ export default async function EventPage({
             </div>
             <dl className="grid gap-3 text-sm sm:grid-cols-2">
               <div className="rounded-md bg-surface-muted p-3">
-                <dt className="text-slate-500">Event Type</dt>
-                <dd className="mt-1 font-semibold text-slate-900">{event.type}</dd>
-              </div>
-              <div className="rounded-md bg-surface-muted p-3">
                 <dt className="text-slate-500">Start</dt>
                 <dd className="mt-1 font-semibold text-slate-900">{formatAccraDateTime(event.startsAt)}</dd>
               </div>
@@ -145,26 +141,28 @@ export default async function EventPage({
 
           <SectionRecordsClient eventId={event.id} remarks={event.remarks} sections={activeSections} currentUser={user} />
 
-          <section className="rounded-lg border border-border bg-white p-5 shadow-sm">
-            <h2 className="text-sm font-semibold text-slate-950">Private Files</h2>
-            <div className="mt-3 space-y-2">
-              {event.attachments.map((attachment) => (
-                <div key={attachment.id} className="flex items-center justify-between rounded-md border border-border p-3">
-                  <div className="flex items-center gap-3">
-                    <FileLock2 size={18} className="text-gra-blue" aria-hidden="true" />
-                    <div>
-                      <p className="text-sm font-semibold text-slate-900">{attachment.name}</p>
-                      <p className="text-xs text-slate-500">{attachment.kind} - {Math.round(attachment.bytes / 1024)} KB</p>
+          {user ? (
+            <section className="rounded-lg border border-border bg-white p-5 shadow-sm">
+              <h2 className="text-sm font-semibold text-slate-950">Private Files</h2>
+              <div className="mt-3 space-y-2">
+                {event.attachments.map((attachment) => (
+                  <div key={attachment.id} className="flex items-center justify-between rounded-md border border-border p-3">
+                    <div className="flex items-center gap-3">
+                      <FileLock2 size={18} className="text-gra-blue" aria-hidden="true" />
+                      <div>
+                        <p className="text-sm font-semibold text-slate-900">{attachment.name}</p>
+                        <p className="text-xs text-slate-500">{attachment.kind} - {Math.round(attachment.bytes / 1024)} KB</p>
+                      </div>
                     </div>
+                    <span className="text-xs font-semibold text-slate-500">Private</span>
                   </div>
-                  <span className="text-xs font-semibold text-slate-500">Private</span>
-                </div>
-              ))}
-              {event.attachments.length === 0 ? (
-                <p className="rounded-md border border-dashed border-border p-4 text-sm text-slate-500">No files recorded.</p>
-              ) : null}
-            </div>
-          </section>
+                ))}
+                {event.attachments.length === 0 ? (
+                  <p className="rounded-md border border-dashed border-border p-4 text-sm text-slate-500">No files recorded.</p>
+                ) : null}
+              </div>
+            </section>
+          ) : null}
         </div>
 
         <aside className="space-y-4 xl:sticky xl:top-20 xl:self-start">

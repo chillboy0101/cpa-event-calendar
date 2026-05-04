@@ -31,7 +31,7 @@ import { sendUserWelcomeEmail } from "@/lib/email/user-welcome";
 import { canDeleteEvent } from "@/lib/event-permissions";
 import { eventStatusOptions } from "@/lib/events";
 import { requireRole } from "@/lib/rbac";
-import { userRoles, type EventRemark, type EventStatus, type SessionUser } from "@/lib/types";
+import type { EventRemark, EventStatus, SessionUser } from "@/lib/types";
 import { validateAttachmentPolicy } from "@/lib/uploads";
 
 const remarkSchema = z.object({
@@ -62,14 +62,12 @@ const updateSectionSchema = sectionSchema.extend({
 const userSchema = z.object({
   name: z.string().trim().min(2).max(120),
   email: z.string().trim().email().max(180),
-  role: z.enum(userRoles),
 });
 
 const updateUserSchema = z.object({
   userId: z.string().min(1),
   name: z.string().trim().min(2).max(120),
   email: z.string().trim().email().max(180),
-  role: z.enum(userRoles),
 });
 
 const idSchema = z.string().min(1);
@@ -89,7 +87,6 @@ export async function createEventAction(formData: FormData): Promise<void> {
   const event = await createEventRecord(
     {
       title: stringValue(formData, "title"),
-      type: stringValue(formData, "type"),
       venue: stringValue(formData, "venue"),
       startsAt: stringValue(formData, "startsAt"),
       endsAt: stringValue(formData, "endsAt"),
@@ -269,12 +266,12 @@ export async function createUserAction(formData: FormData): Promise<void> {
   const input = userSchema.parse({
     name: stringValue(formData, "name"),
     email: stringValue(formData, "email"),
-    role: stringValue(formData, "role"),
   });
+  const adminInput = { ...input, role: "admin" as const };
 
   const temporaryPassword = generateTemporaryPassword();
-  await createNeonAuthUser({ ...input, password: temporaryPassword });
-  const createdUser = await createUserRecord({ ...input, password: temporaryPassword }, user.id!);
+  await createNeonAuthUser({ ...adminInput, password: temporaryPassword });
+  const createdUser = await createUserRecord({ ...adminInput, password: temporaryPassword }, user.id!);
   if (isNeonAuthConfigured()) {
     await requestNeonAuthPasswordReset(createdUser.email);
     await sendUserWelcomeEmail({
@@ -306,14 +303,9 @@ export async function updateUserAction(formData: FormData): Promise<void> {
     userId: stringValue(formData, "userId"),
     name: stringValue(formData, "name"),
     email: stringValue(formData, "email"),
-    role: stringValue(formData, "role"),
   });
 
-  if (input.userId === user.id && input.role !== "admin") {
-    throw new Error("You cannot remove admin access from your own active account.");
-  }
-
-  await updateUserRecord(input, user.id!);
+  await updateUserRecord({ ...input, role: "admin" }, user.id!);
   revalidatePath("/admin/users");
 }
 
@@ -323,12 +315,16 @@ export async function requestPasswordResetAction(formData: FormData): Promise<vo
 
   const userId = idSchema.parse(stringValue(formData, "userId"));
   const invite = await requestPasswordResetRecord(userId, user.id!);
-  await sendPasswordResetEmail({
-    to: invite.user.email,
-    name: invite.user.name,
-    token: invite.token,
-    expiresAt: invite.expiresAt,
-  });
+  if (isNeonAuthConfigured()) {
+    await requestNeonAuthPasswordReset(invite.user.email);
+  } else {
+    await sendPasswordResetEmail({
+      to: invite.user.email,
+      name: invite.user.name,
+      token: invite.token,
+      expiresAt: invite.expiresAt,
+    });
+  }
   revalidatePath("/admin/users");
 }
 

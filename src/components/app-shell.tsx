@@ -1,5 +1,6 @@
 import Image from "next/image";
-import { LogOut } from "lucide-react";
+import Link from "next/link";
+import { LogIn, LogOut } from "lucide-react";
 import { signOutAction } from "@/app/actions/auth";
 import { AppNav } from "@/components/app-nav";
 import { Button } from "@/components/ui/button";
@@ -9,16 +10,16 @@ export function AppShell({
   user,
   children,
 }: {
-  user: SessionUser;
+  user: SessionUser | null;
   children: React.ReactNode;
 }) {
-  const showNavigation = user.role === "admin";
+  const showNavigation = user?.role === "admin";
 
   return (
     <div className="min-h-screen bg-background">
       {showNavigation ? (
         <aside className="fixed inset-y-0 left-0 z-20 hidden w-16 flex-col bg-gra-blue px-3 py-4 shadow-xl md:flex">
-          <AppNav user={user} />
+          <AppNav user={user as SessionUser} />
         </aside>
       ) : null}
 
@@ -32,16 +33,29 @@ export function AppShell({
               </div>
             </div>
             <div className="flex items-center gap-3">
-              <div className="hidden text-right sm:block">
-                <p className="text-sm font-semibold text-slate-900">{user.name}</p>
-                <p className="text-xs capitalize text-slate-500">{user.role}</p>
-              </div>
-              <form action={signOutAction}>
-                <Button className="h-9 px-3" title="Sign out">
-                  <LogOut size={16} aria-hidden="true" />
-                  <span className="hidden sm:inline">Sign out</span>
-                </Button>
-              </form>
+              {user ? (
+                <>
+                  <div className="hidden text-right sm:block">
+                    <p className="text-sm font-semibold text-slate-900">{user.name}</p>
+                    <p className="text-xs capitalize text-slate-500">{user.role}</p>
+                  </div>
+                  <form action={signOutAction}>
+                    <Button className="h-9 px-3" title="Sign out">
+                      <LogOut size={16} aria-hidden="true" />
+                      <span className="hidden sm:inline">Sign out</span>
+                    </Button>
+                  </form>
+                </>
+              ) : null}
+              {!user ? (
+                <Link
+                  href="/login"
+                  className="inline-flex h-9 items-center justify-center gap-2 rounded-md bg-gra-blue px-3 text-sm font-semibold text-white shadow-sm transition hover:bg-blue-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-200"
+                >
+                  <LogIn size={16} aria-hidden="true" />
+                  Sign in
+                </Link>
+              ) : null}
             </div>
           </div>
         </header>
@@ -53,7 +67,7 @@ export function AppShell({
 
       {showNavigation ? (
         <nav className="fixed inset-x-3 bottom-3 z-30 flex justify-center rounded-lg border border-border bg-white p-2 shadow-xl md:hidden">
-          <AppNav user={user} orientation="horizontal" />
+          <AppNav user={user as SessionUser} orientation="horizontal" />
         </nav>
       ) : null}
     </div>

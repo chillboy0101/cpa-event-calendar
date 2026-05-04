@@ -11,7 +11,7 @@ type SectionRecordsClientProps = {
   eventId: string;
   remarks: EventRemark[];
   sections: Section[];
-  currentUser: SessionUser;
+  currentUser: SessionUser | null;
 };
 
 export function SectionRecordsClient({
@@ -27,7 +27,7 @@ export function SectionRecordsClient({
       <h2 className="text-sm font-semibold text-slate-950">Section Approvals And Records</h2>
       <div className="mt-3 space-y-2">
         {remarks.map((remark) => {
-          const canManageRecord = currentUser.role === "admin" || remark.authorId === currentUser.id;
+          const canManageRecord = currentUser?.role === "admin" || remark.authorId === currentUser?.id;
           const isEditing = editingRemarkId === remark.id;
           const updateFormId = `update-section-record-${remark.id}`;
           const availableSections = sections.some((section) => section.id === remark.sectionId)
