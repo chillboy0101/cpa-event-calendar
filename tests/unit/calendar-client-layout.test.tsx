@@ -230,6 +230,39 @@ describe("CalendarClient layout", () => {
     expect(screen.getByTestId("day-schedule-count").textContent).toBe("3");
   });
 
+  it("shows multi-day events as continuation segments across covered dates", async () => {
+    const multiDayEvents: CalendarEventDetail[] = [
+      {
+        id: "evt-roadshow",
+        title: "CPA Roadshow",
+        type: "Outreach",
+        venue: "Regional Offices",
+        status: "confirmed",
+        startsAt: "2026-05-04T15:32:00.000Z",
+        endsAt: "2026-05-08T12:00:00.000Z",
+        ownerId: "user-admin",
+        ownerName: "CPA Administrator",
+        description: "Regional public education roadshow.",
+        createdAt: "2026-05-01T09:00:00.000Z",
+        confirmedAt: "2026-05-02T09:00:00.000Z",
+        confirmedByName: "CPA Administrator",
+        remarks: [],
+        attachments: [],
+      },
+    ];
+
+    render(<CalendarClient events={multiDayEvents} user={user} />);
+
+    expect(screen.getByTestId("calendar-event-span-evt-roadshow-2026-05-04").className).toContain("rounded-r-none");
+    expect(screen.getByTestId("calendar-event-span-evt-roadshow-2026-05-05").className).toContain("rounded-none");
+    expect(screen.getByTestId("calendar-event-span-evt-roadshow-2026-05-08").className).toContain("rounded-l-none");
+
+    await userEvent.click(screen.getByTestId("calendar-day-2026-05-06"));
+
+    const dayDialog = screen.getByRole("dialog", { name: "Events on 6 May 2026" });
+    expect(within(dayDialog).getByRole("link", { name: "CPA Roadshow, Regional Offices" })).toBeTruthy();
+  });
+
   it("keeps the add event action on the calendar title row for mobile", () => {
     render(<CalendarClient events={events} user={user} />);
 
