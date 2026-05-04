@@ -1,0 +1,7 @@
+.codex-dev-*.log
+.codex-dev-*.err.log
+artifacts/
+output/
+node_modules/
+.next/
+.env*
