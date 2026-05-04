@@ -33,10 +33,15 @@ export function buildMonthGrid(
   const eventsByDate = new Map<string, CalendarEventSummary[]>();
 
   for (const event of events) {
-    const key = event.startsAt.slice(0, 10);
-    const bucket = eventsByDate.get(key) ?? [];
-    bucket.push(event);
-    eventsByDate.set(key, bucket);
+    const start = new Date(`${event.startsAt.slice(0, 10)}T00:00:00.000Z`);
+    const end = new Date(`${event.endsAt.slice(0, 10)}T00:00:00.000Z`);
+
+    for (let time = start.getTime(); time <= end.getTime(); time += dayInMs) {
+      const key = toIsoDate(new Date(time));
+      const bucket = eventsByDate.get(key) ?? [];
+      bucket.push(event);
+      eventsByDate.set(key, bucket);
+    }
   }
 
   return Array.from({ length: 42 }, (_, index) => {

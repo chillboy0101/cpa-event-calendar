@@ -67,6 +67,25 @@ function formatAccraDateLabel(isoDate: string) {
   }).format(new Date(`${isoDate}T00:00:00.000Z`));
 }
 
+type EventSpanPosition = "single" | "start" | "middle" | "end";
+
+function getEventSpanPosition(event: CalendarEventSummary, isoDate: string): EventSpanPosition {
+  const startDate = event.startsAt.slice(0, 10);
+  const endDate = event.endsAt.slice(0, 10);
+
+  if (startDate === endDate) return "single";
+  if (isoDate === startDate) return "start";
+  if (isoDate === endDate) return "end";
+  return "middle";
+}
+
+function getEventSpanClass(position: EventSpanPosition): string {
+  if (position === "start") return "mr-[-0.5rem] rounded-l-md rounded-r-none";
+  if (position === "middle") return "mx-[-0.5rem] rounded-none border-l-0 pl-3";
+  if (position === "end") return "ml-[-0.5rem] rounded-l-none rounded-r-md pl-3";
+  return "rounded-md";
+}
+
 type DayDialogState = {
   dateLabel: string;
   events: CalendarEventSummary[];
@@ -271,45 +290,63 @@ export function CalendarClient({
                 </div>
                 {cell.events.length > 1 ? (
                   <div data-testid={`calendar-event-stack-${cell.isoDate}`} className="relative mt-1 h-[4.25rem] pr-3">
-                    {previewEvents.map((event, index) => (
-                      <div
-                        key={event.id}
-                        aria-label={`${event.title}, ${event.venue}`}
-                        data-testid={`calendar-event-stack-card-${event.id}`}
-                        className={cn(
-                          "absolute block rounded-md border-l-4 px-2 py-1 text-left text-[10px] font-medium leading-tight text-slate-800 shadow-sm ring-1 ring-white/80 transition hover:shadow-md 2xl:text-[11px]",
-                          statusAccent[event.status],
-                        )}
-                        style={{
-                          left: `${index * 7}px`,
-                          right: `${(previewEvents.length - index - 1) * 5}px`,
-                          top: `${index * 8}px`,
-                          zIndex: index + 1,
-                        }}
-                      >
-                        <span className="block truncate">{event.title}</span>
-                        <span className="block truncate text-[10px] text-slate-500">{formatAccraTime(event.startsAt)}</span>
-                        <span className="block truncate text-[10px] text-slate-500">{event.venue}</span>
-                      </div>
-                    ))}
+                    {previewEvents.map((event, index) => {
+                      const spanPosition = getEventSpanPosition(event, cell.isoDate);
+                      const isMultiDay = spanPosition !== "single";
+
+                      return (
+                        <div
+                          key={event.id}
+                          aria-label={`${event.title}, ${event.venue}`}
+                          data-testid={
+                            isMultiDay
+                              ? `calendar-event-span-${event.id}-${cell.isoDate}`
+                              : `calendar-event-stack-card-${event.id}`
+                          }
+                          className={cn(
+                            "absolute block border-l-4 px-2 py-1 text-left text-[10px] font-medium leading-tight text-slate-800 shadow-sm ring-1 ring-white/80 transition hover:shadow-md 2xl:text-[11px]",
+                            statusAccent[event.status],
+                            getEventSpanClass(spanPosition),
+                          )}
+                          style={{
+                            left: `${index * 7}px`,
+                            right: `${(previewEvents.length - index - 1) * 5}px`,
+                            top: `${index * 8}px`,
+                            zIndex: index + 1,
+                          }}
+                        >
+                          <span className="block truncate">{event.title}</span>
+                          <span className="block truncate text-[10px] text-slate-500">{formatAccraTime(event.startsAt)}</span>
+                          <span className="block truncate text-[10px] text-slate-500">{event.venue}</span>
+                        </div>
+                      );
+                    })}
                   </div>
                 ) : (
                   <div className="space-y-1">
-                    {cell.events.map((event) => (
-                      <div
-                        key={event.id}
-                        aria-label={`${event.title}, ${event.venue}`}
-                        data-testid={`calendar-event-${event.id}`}
-                        className={cn(
-                          "block w-full rounded-md border-l-4 px-2 py-1 text-left text-[10px] font-medium leading-tight text-slate-800 transition hover:shadow-sm 2xl:text-[11px]",
-                          statusAccent[event.status],
-                        )}
-                      >
-                        <span className="block truncate">{event.title}</span>
-                        <span className="block truncate text-[10px] text-slate-500">{formatAccraTime(event.startsAt)}</span>
-                        <span className="block truncate text-[10px] text-slate-500">{event.venue}</span>
-                      </div>
-                    ))}
+                    {cell.events.map((event) => {
+                      const spanPosition = getEventSpanPosition(event, cell.isoDate);
+                      const isMultiDay = spanPosition !== "single";
+
+                      return (
+                        <div
+                          key={event.id}
+                          aria-label={`${event.title}, ${event.venue}`}
+                          data-testid={
+                            isMultiDay ? `calendar-event-span-${event.id}-${cell.isoDate}` : `calendar-event-${event.id}`
+                          }
+                          className={cn(
+                            "block w-full border-l-4 px-2 py-1 text-left text-[10px] font-medium leading-tight text-slate-800 transition hover:shadow-sm 2xl:text-[11px]",
+                            statusAccent[event.status],
+                            getEventSpanClass(spanPosition),
+                          )}
+                        >
+                          <span className="block truncate">{event.title}</span>
+                          <span className="block truncate text-[10px] text-slate-500">{formatAccraTime(event.startsAt)}</span>
+                          <span className="block truncate text-[10px] text-slate-500">{event.venue}</span>
+                        </div>
+                      );
+                    })}
                   </div>
                 )}
               </div>
