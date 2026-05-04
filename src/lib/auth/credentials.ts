@@ -12,21 +12,24 @@ export async function authenticateCredentials(email: string, password: string): 
 
   if (isNeonAuthConfigured()) {
     const authenticatedEmail = await signInWithNeonAuth(normalizedEmail, password);
-    if (!authenticatedEmail) return null;
 
-    const user = await getUserByEmailRecord(authenticatedEmail);
-    if (!user?.isActive) {
-      await signOutOfNeonAuth();
-      return null;
+    if (authenticatedEmail) {
+      const user = await getUserByEmailRecord(authenticatedEmail);
+      if (!user?.isActive) {
+        await signOutOfNeonAuth();
+        return null;
+      }
+
+      return {
+        id: user.id,
+        name: user.name,
+        email: user.email,
+        role: user.role,
+        mustChangePassword: user.mustChangePassword,
+      };
     }
 
-    return {
-      id: user.id,
-      name: user.name,
-      email: user.email,
-      role: user.role,
-      mustChangePassword: user.mustChangePassword,
-    };
+    console.warn("[CPA Event Calendar] Neon Auth returned no user; using app credential verification.");
   }
 
   if (!hasDatabaseUrl()) {
