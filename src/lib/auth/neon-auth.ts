@@ -39,14 +39,24 @@ export function getNeonAuth(): NeonAuth {
 export async function signInWithNeonAuth(email: string, password: string): Promise<string | null> {
   if (!isNeonAuthConfigured()) return null;
 
+  const origin = appUrl();
   const result = await getNeonAuth().signIn.email({
     email,
     password,
-    callbackURL: "/calendar",
+    callbackURL: `${origin}/calendar`,
     rememberMe: false,
+    fetchOptions: {
+      headers: {
+        Origin: origin,
+      },
+    },
   });
 
-  if (result.error || !result.data?.user?.email) return null;
+  if (result.error || !result.data?.user?.email) {
+    console.error("[CPA Event Calendar] Neon Auth sign in failed", result.error);
+    return null;
+  }
+
   return result.data.user.email.trim().toLowerCase();
 }
 
